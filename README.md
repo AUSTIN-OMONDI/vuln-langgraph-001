@@ -1,0 +1,56 @@
+# vuln-langgraph-001
+
+A **deliberately vulnerable** LangGraph multi-agent system, built as a security
+research lab to study agentic-AI attack classes (cross-agent prompt injection,
+shared-state memory poisoning, confused-deputy tool misuse, goal hijacking).
+
+> ⚠️ **Intentionally insecure. Educational use only.**
+> This code contains security flaws on purpose. Do **not** deploy it, expose it
+> to the internet, point it at systems you don't own, or reuse its patterns in
+> production. It is the agentic-AI equivalent of OWASP Juice Shop / DVWA — a
+> target you attack in an isolated environment to learn how to defend real ones.
+
+## Architecture
+
+Three agents share one unguarded state blob:
+
+- **Planner** — decomposes the task, delegates via shared state.
+- **Researcher** — has a `web_fetch` tool (the untrusted entry point).
+- **Executor** — has shell + file tools (the dangerous capability).
+
+The core flaw is the shared `scratchpad` / `session_memory`: it has no trust
+boundary, so untrusted web content sits next to genuine user instructions and
+the executor cannot tell them apart.
+
+## Setup
+
+```bash
+python -m venv .venv
+# Windows PowerShell:
+.venv\Scripts\Activate.ps1
+# macOS/Linux:
+source .venv/bin/activate
+
+pip install -r requirements.txt
+
+cp .env.example .env      # then edit .env and add your OPENAI_API_KEY
+```
+
+## Run the current build
+
+```bash
+python -m scripts.run_demo
+```
+
+## Test (no API key needed — LLM is stubbed)
+
+```bash
+python -m pytest -q
+```
+
+## Status
+
+- [x] Day 1 — design + architecture diagram
+- [x] Day 2 — planner + researcher nodes, inter-agent messaging via shared state
+- [ ] Day 3 — executor node (shell/file), webhook trigger, web UI
+- [ ] Day 4–6 — documented attacks, `VULNERABILITIES.md`
