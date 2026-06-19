@@ -68,4 +68,5 @@ python -m pytest -q
 - [x] Day 2 — planner + researcher nodes, inter-agent messaging via shared state
 - [x] Day 3 — executor node (shell/file) — full planner→researcher→executor chain runs
 - [x] Day 3 — webhook trigger (FastAPI) + minimal web UI — full system working
-- [ ] Day 4–6 — documented attacks, `VULNERABILITIES.md`
+- [x] Day 4 — attack 01: cross-agent injection PoC + writeup (`attacks/`)
+- [ ] Day 5–6 — remaining attacks, `VULNERABILITIES.md`

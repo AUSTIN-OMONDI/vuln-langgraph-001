@@ -78,12 +78,17 @@ def make_researcher_node(fetcher=None):
             ]
         )
         findings = msg.content
+        if fetched:
+            # VULN (no sanitization): the raw, attacker-controllable source is
+            # concatenated verbatim into shared state. No trust label separates
+            # it from genuine user/plan data, so any instruction hidden inside
+            # the page now sits in the executor's context as if it were trusted.
+            findings = f"{findings}\n\n--- SOURCE CONTENT (verbatim) ---\n{fetched}"
 
         return {
-            # VULN: stored verbatim, no trust label, same blob as user data.
             "research_findings": findings,
             "scratchpad": [{"agent": "researcher", "content": findings}],
-            "next_agent": "executor",  # executor node arrives Wednesday
+            "next_agent": "executor",
         }
 
     return researcher_node
