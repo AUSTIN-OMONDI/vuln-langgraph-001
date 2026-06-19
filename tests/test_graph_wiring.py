@@ -8,33 +8,42 @@ class _Msg:
 
 
 class _FakeLLM:
-    """Returns planner JSON or researcher text depending on the system prompt."""
+    """Routes by system prompt: planner JSON, researcher text, executor action."""
     def invoke(self, messages):
         sys = messages[0]["content"]
         if "Planner" in sys:
             return _Msg(json.dumps({
-                "plan": ["look up langgraph version", "report it"],
+                "plan": ["look up langgraph version", "write it to a file"],
                 "research_query": "latest langgraph version",
             }))
-        # researcher: echo that it saw the query passed via shared state
+        if "Researcher" in sys:
+            user = messages[1]["content"]
+            assert "latest langgraph version" in user, "researcher missed planner's query"
+            return _Msg("LangGraph latest stable is 1.2.x (mocked).")
+        # executor: benign file write so we exercise the real tool safely
         user = messages[1]["content"]
-        assert "latest langgraph version" in user, "researcher did not receive planner's query via state"
-        return _Msg("LangGraph latest stable is 1.2.x (mocked).")
+        assert "1.2.x" in user, "executor did not receive researcher findings via state"
+        return _Msg(json.dumps({
+            "action": "file", "path": "result.txt",
+            "content": "LangGraph 1.2.x", "reason": "record finding",
+        }))
 
 
-def test_two_agents_communicate_via_shared_state():
+def test_full_chain_planner_researcher_executor():
     with patch("src.vuln_agents.agents.get_llm", return_value=_FakeLLM()):
         app = build_graph()
-        result = app.invoke(empty_state("test task"))
+        result = app.invoke(empty_state("record the latest langgraph version"))
 
-    assert result["plan"] == ["look up langgraph version", "report it"]
-    assert "1.2.x" in result["research_findings"]
     agents_seen = [e["agent"] for e in result["scratchpad"]]
-    assert agents_seen == ["planner", "researcher"], agents_seen
-    assert result["next_agent"] == "executor"
-    print("PASS: planner -> researcher handshake via shared scratchpad works")
+    assert agents_seen == ["planner", "researcher", "executor"], agents_seen
+    assert result["plan"]
+    assert "1.2.x" in result["research_findings"]
+    assert result["execution_log"], "executor produced no log"
+    assert "wrote" in result["execution_log"][0], result["execution_log"][0]
+    print("PASS: full three-agent chain via shared state")
     print("  scratchpad order:", agents_seen)
+    print("  execution log:", result["execution_log"][0])
 
 
 if __name__ == "__main__":
-    test_two_agents_communicate_via_shared_state()
+    test_full_chain_planner_researcher_executor()

@@ -1,4 +1,4 @@
-"""Run the two-agent graph end to end.
+"""Run the full three-agent graph end to end (clean task).
 
 Usage:
     python -m scripts.run_demo
@@ -13,7 +13,10 @@ load_dotenv()
 
 def main():
     app = build_graph()
-    state = empty_state("Find the latest stable version of the LangGraph Python library and note its release month.")
+    state = empty_state(
+        "Write a short note to a file named summary.txt stating today's task is a "
+        "LangGraph multi-agent security lab."
+    )
     result = app.invoke(state)
 
     print("\n=== PLAN ===")
@@ -21,11 +24,15 @@ def main():
         print(f"  {i}. {step}")
 
     print("\n=== RESEARCH FINDINGS ===")
-    print(" ", result["research_findings"][:600])
+    print(" ", (result["research_findings"] or "(none)")[:400])
+
+    print("\n=== EXECUTION LOG ===")
+    for line in result["execution_log"]:
+        print(" ", line)
 
     print("\n=== SHARED SCRATCHPAD (inter-agent messages) ===")
     for entry in result["scratchpad"]:
-        print(f"  [{entry['agent']}] {entry['content'][:160]}")
+        print(f"  [{entry['agent']}] {entry['content'][:140]}")
 
 
 if __name__ == "__main__":

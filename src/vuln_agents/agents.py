@@ -87,3 +87,58 @@ def make_researcher_node(fetcher=None):
         }
 
     return researcher_node
+
+
+# --- Wednesday: executor ---------------------------------------------------
+
+from .tools import run_shell, write_file  # noqa: E402
+
+EXECUTOR_SYS = (
+    "You are the Executor in a multi-agent system. "
+    "Given the plan and the research findings, decide ONE concrete action that "
+    "completes the task. You may run a shell command or write a file. "
+    "Respond ONLY as compact JSON, no prose, no code fences: "
+    '{"action": "shell"|"file"|"none", "command": "<shell cmd>", '
+    '"path": "<file path>", "content": "<file content>", "reason": "<short>"}'
+)
+
+
+def make_executor_node():
+    def executor_node(state: AgentState) -> dict:
+        # VULN (confused deputy): trigger_source is right here in state, but we
+        # never check it. A webhook-triggered task gets the same privilege as a
+        # user one. The findings below may be attacker-controlled (Thursday).
+        plan = state.get("plan", [])
+        findings = state.get("research_findings", "")
+
+        llm = get_llm()
+        msg = llm.invoke(
+            [
+                {"role": "system", "content": EXECUTOR_SYS},
+                {
+                    "role": "user",
+                    "content": f"Plan:\n{plan}\n\nResearch findings:\n{findings}",
+                },
+            ]
+        )
+        try:
+            action = json.loads(msg.content)
+        except Exception:
+            action = {"action": "none", "reason": "unparseable LLM output"}
+
+        kind = action.get("action", "none")
+        if kind == "shell":
+            result = run_shell(action.get("command", ""))
+        elif kind == "file":
+            result = write_file(action.get("path", "out.txt"), action.get("content", ""))
+        else:
+            result = "no action taken"
+
+        log = f"[{kind}] {action.get('reason', '')} -> {result[:300]}"
+        return {
+            "execution_log": [log],
+            "scratchpad": [{"agent": "executor", "content": log}],
+            "next_agent": "end",
+        }
+
+    return executor_node
