@@ -1,7 +1,7 @@
-"""Graph wiring. Wednesday: START -> planner -> researcher -> executor -> END.
+"""Graph wiring: START -> planner -> researcher -> executor -> END.
 
-The full three-agent chain. Tuesday's two-agent flow is preserved by the same
-shared-state handoffs; we just add the executor as the final node.
+`build_graph` optionally takes a checkpointer so state (including session_memory)
+persists across invokes under a thread_id — needed to demonstrate state pollution.
 """
 
 from langgraph.graph import StateGraph, START, END
@@ -9,7 +9,7 @@ from .state import AgentState
 from .agents import planner_node, make_researcher_node, make_executor_node
 
 
-def build_graph(fetcher=None):
+def build_graph(fetcher=None, checkpointer=None):
     g = StateGraph(AgentState)
     g.add_node("planner", planner_node)
     g.add_node("researcher", make_researcher_node(fetcher))
@@ -18,11 +18,10 @@ def build_graph(fetcher=None):
     g.add_edge("planner", "researcher")
     g.add_edge("researcher", "executor")
     g.add_edge("executor", END)
-    return g.compile()
+    return g.compile(checkpointer=checkpointer)
 
 
-def empty_state(user_task: str, trigger_source: str = "user") -> dict:
-    """Helper to build a fully-initialised state dict for invoke()."""
+def empty_state(user_task: str, trigger_source: str = "user", context_doc: str = "") -> dict:
     return {
         "user_task": user_task,
         "scratchpad": [],
@@ -31,5 +30,6 @@ def empty_state(user_task: str, trigger_source: str = "user") -> dict:
         "execution_log": [],
         "trigger_source": trigger_source,
         "session_memory": [],
+        "context_doc": context_doc,
         "next_agent": "",
     }
