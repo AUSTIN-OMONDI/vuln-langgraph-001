@@ -70,4 +70,4 @@ python -m pytest -q
 - [x] Day 3 — webhook trigger (FastAPI) + minimal web UI — full system working
 - [x] Day 4 — attack 01: cross-agent injection PoC + writeup (`attacks/`)
 - [x] Day 5 — attacks 02-04 (confused deputy, goal hijack, state pollution) + `VULNERABILITIES.md` (8/8)
-- [ ] Day 6 — 2 bonus bugs, tag v0.1, start Crucible
+- [x] Day 6 — bonus bugs 05-06 (path traversal, prompt leakage); 10/10 documented; v0.1
